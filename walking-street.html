@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ข้อมูลสถานที่ท่องเที่ยว</title>
+  <style>
+    /* --- CSS สำหรับคอมเมนต์ --- */
+    .comment-section { margin-top: 20px; border-top: 1px solid #eee; padding-top: 20px; }
+    .comment-item { background: #fff; padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #eee; position: relative; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    
+    .comment-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+    .comment-user-info { font-size: 0.9rem; }
+    .comment-name { font-weight: 700; color: var(--accent); display: block;}
+    .comment-date { color: var(--muted); font-size: 0.8rem;}
+    
+    /* ดาวที่แสดงผลแล้ว */
+    .star-display { color: var(--gold); font-size: 1rem; margin-bottom: 4px; }
+    
+    /* รูป/วิดีโอ ในคอมเมนต์ */
+    .comment-media {
+  margin-top: 10px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.comment-media img,
+.comment-media video {
+  width: 200px;
+  height: 200px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  display: block;   /* 🔑 สำคัญมาก */
+}
+
+
+    /* ปุ่มลบ */
+    .delete-btn { background: none; border: 1px solid #ffcccc; color: var(--danger); font-size: 0.75rem; padding: 4px 8px; border-radius: 4px; cursor: pointer; transition: 0.2s; }
+    .delete-btn:hover { background: var(--danger); color: white; }
+
+    /* ช่องกรอกข้อมูล */
+    .comment-form input[type="text"], .comment-form textarea { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 8px; font-family: inherit; outline: none; }
+    .comment-form input:focus, .comment-form textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.1); }
+    
+    /* ปุ่มส่ง */
+    .btn-submit { background: var(--accent); color: white; border: none; padding: 10px 24px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.2s; width: 100%;}
+    .btn-submit:hover { background: var(--accent-hover); }
+
+    /* ดาวสำหรับกดเลือก (Rating Input) */
+    .rating-input { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 5px; margin-bottom: 10px; }
+    .rating-input input { display: none; }
+    .rating-input label { font-size: 1.8rem; color: #ddd; cursor: pointer; transition: color 0.2s; }
+    .rating-input label:hover, .rating-input label:hover ~ label, .rating-input input:checked ~ label { color: var(--gold); }
+
+    /* ปุ่มอัปโหลดรูป */
+    .media-input-group { display: flex; gap: 10px; margin-bottom: 10px; }
+    .media-upload-btn { background: #fff1f2; color: var(--accent); border: 1px dashed var(--accent); padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; gap: 5px; transition: 0.2s;}
+    .media-upload-btn:hover { background: #fee2e2; }
+    
+    /* กล่องพรีวิวรูป */
+    #mediaPreviewContainer { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap;}
+    .preview-item { position: relative; width: 100px; height: 100px; border-radius: 8px; overflow: hidden; border: 1px solid #ddd;}
+    .preview-item img, .preview-item video { width: 100%; height: 100%; object-fit: cover; }
+    :root{
+  --bg:#f6f8fb;
+  --card:#ffffff;
+  --accent:#0ea5a4;
+  --text:#1f2937;
+  --muted:#6b7280;
+  --gold:#facc15;
+  --danger:#ef4444;
+}
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:'Segoe UI',Tahoma,sans-serif;
+      background:var(--bg);
+      color:var(--text);
+      line-height:1.6;
+    }
+    header{
+      background:linear-gradient(120deg,#0ea5a4,#22d3ee);
+      color:#fff;
+      padding:60px 20px;
+      text-align:center;
+    }
+    header h1{margin:0;font-size:2.4rem}
+    header p{margin-top:10px;font-size:1.1rem;opacity:.95}
+
+    .container{max-width:1100px;margin:auto;padding:30px 20px}
+
+    .place-card{
+      background:var(--card);
+      border-radius:14px;
+      overflow:hidden;
+      box-shadow:0 10px 25px rgba(0,0,0,.08);
+      margin-bottom:30px;
+    }
+
+    .place-img{width:100%;height:320px;object-fit:cover;display:block}
+    .place-content{padding:24px}
+    .place-content h2{margin-top:0;color:var(--accent);font-size:1.8rem}
+
+    .info-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+      gap:16px;
+      margin:20px 0;
+    }
+
+    .info-box{
+      background:#f0fdfa;
+      border-left:5px solid var(--accent);
+      padding:14px 16px;
+      border-radius:8px;
+      font-size:.95rem;
+    }
+
+    .info-box span{display:block;font-weight:600;margin-bottom:4px}
+
+    .gallery{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+      gap:12px;
+      margin-top:20px;
+    }
+
+    .gallery img{
+      width:100%;
+      height:160px;
+      object-fit:cover;
+      border-radius:10px;
+      transition:.3s;
+    }
+
+    .gallery img:hover{transform:scale(1.05)}
+
+    footer{
+      text-align:center;
+      padding:20px;
+      background:#e5fafa;
+      color:var(--muted);
+      font-size:.9rem;
+    }
+
+    @media (max-width:768px){
+      #hamburger{display:block !important}
+      #menu{
+        position:absolute;
+        top:60px;
+        right:20px;
+        background:#fff;
+        flex-direction:column;
+        gap:12px;
+        padding:16px;
+        border-radius:12px;
+        box-shadow:0 10px 25px rgba(0,0,0,.15);
+        display:none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<nav style="background:#fff;box-shadow:0 4px 10px rgba(0,0,0,.05);position:sticky;top:0;z-index:1000">
+  <div style="max-width:1100px;margin:auto;display:flex;justify-content:space-between;align-items:center;padding:12px 20px">
+    <div style="font-weight:700;color:#0ea5a4;font-size:1.1rem">🌴 Travel Guide</div>
+    <div id="hamburger" style="font-size:1.6rem;cursor:pointer;display:none">☰</div>
+    <div id="menu" style="display:flex;gap:18px;font-weight:600;align-items:center">
+      <a href="index.html" style="text-decoration:none;color:#1f2937">หน้าแรก</a>
+      <div style="position:relative">
+        <span id="placeToggle" style="cursor:pointer;color:#1f2937">สถานที่ ▾</span>
+        <div class="dropdown" style="position:absolute;top:30px;left:0;background:#fff;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.12);overflow:hidden;min-width:160px;display:none">
+           <a href="wonnapa.html" style="display:block;padding:10px 14px;text-decoration:none;color:#1f2937">หาดวอนนภา</a>
+          <a href="laem-taen.html" style="display:block;padding:10px 14px;text-decoration:none;color:#1f2937">แหลมแท่น</a>
+          <a href="khao-sam-muk.html" style="display:block;padding:10px 14px;text-decoration:none;color:#1f2937">เขาสามมุข</a>
+          <a href="marine-museum.html" style="display:block;padding:10px 14px;text-decoration:none;color:#1f2937">พิพิธภัณฑ์วิทยาศาสตร์ทางทะเล</a>
+          <a href="walking-street.html" style="display:block;padding:10px 14px;text-decoration:none;color:#1f2937">ถนนคนเดินบางแสน</a>
+          <a href="bangsaen-beach.html" style="display:block;padding:10px 14px;text-decoration:none;color:#1f2937">หาดบางแสน</a>
+          <a href="samanuk-shrine.html" style="display:block;padding:10px 14px;text-decoration:none;color:#1f2937">ศาลเจ้าแม่สามมุข</a>
+          <a href="fish-market.html" style="display:block;padding:10px 14px;text-decoration:none;color:#1f2937">ตลาดปลาบางแสน</a>
+          <a href="park-in-market.html" style="display:block;padding:10px 14px;text-decoration:none;color:#1f2937">The Park In Market</a>
+          <a href="wonna-park-market.html" style="display:block;padding:10px 14px;text-decoration:none;color:#1f2937">ตลาดนัดวอนนา</a>
+        </div>
+      </div>
+      <a href="#review-section" style="text-decoration:none;color:#0ea5a4">รีวิว</a>
+    </div>
+  </div>
+</nav>
+
+<header>
+  <h1>สถานที่ท่องเที่ยว</h1>
+  <p>ข้อมูล รายละเอียด และบรรยากาศของสถานที่</p>
+</header>
+
+<div class="container">
+  <div class="place-card">
+    <div style="position:relative">
+      <img id="mainImage" src="image/walking-street.jpg"alt="สถานที่ท่องเที่ยว" class="place-img">
+      <video id="mainVideo" class="place-img" controls style="display:none">
+        <source src="video/walkingstreet.mp4" type="video/mp4">
+      </video>
+      <button id="toggleMedia" style="position:absolute;top:16px;right:16px;background:#0ea5a4;color:#fff;border:none;padding:8px 14px;border-radius:20px;cursor:pointer;font-weight:600">▶ ดูวิดีโอ</button>
+    </div>
+
+    <div class="place-content">
+      <div style="margin-bottom:12px">
+        <a href="https://maps.app.goo.gl/Nvm9TYfmg87qPxnf7" target="_blank" style="display:inline-flex;align-items:center;gap:6px;background:#0ea5a4;color:#fff;padding:8px 14px;border-radius:20px;text-decoration:none;font-weight:600;font-size:.9rem">
+          📍 ดูตำแหน่งบน Google Maps
+        </a>
+      </div>
+      <h2>ถนนคนเดินบางแสน</h2>
+      <p id="desc" style="max-height:72px;overflow:hidden;transition:max-height .4s ease">
+        เป็นแหล่งรวมร้านค้ามากมาย ทั้งโซนของกินที่มีของกินเล่นและอาหารทะเลหลากหลาย รวมถึงโซนขายของใช้ เสื้อผ้าแฟชั่น ของที่ระลึก และงานแฮนด์เมด มีเวทีการแสดงดนตรีสดจากเยาวชนในแต่ละสัปดาห์ สร้างบรรยากาศที่คึกคักและชิลริมทะเล
+      </p>
+      <button id="toggleDesc" style="background:none;border:none;color:#0ea5a4;font-weight:600;cursor:pointer">อ่านเพิ่มเติม</button>
+      <div class="info-grid">
+  <div class="info-box">
+    <span>⏰ เวลาเปิด – ปิด</span>
+    หยุดทุกวันจันทร์,อังคาร,พุธ,พฤหัสบดี
+  </div>
+
+  <div class="info-box">
+    <span>💰 ค่าเข้าชม</span>
+    ฟรี (ไม่เสียค่าเข้าชม)
+  </div>
+
+  <div class="info-box">
+    <span>⭐ จุดเด่น</span>
+    ของขายเยอะ
+  </div>
+
+  <div class="info-box">
+    <span>📸 กิจกรรมแนะนำ</span>
+    เดินเล่นริมทะเล ถ่ายรูป 
+  </div>
+</div>
+
+    </div>
+  </div>
+</div>
+<div class="place-card" id="review-section">
+    <div class="place-content">
+        <h2>💬 ความคิดเห็นและรีวิว</h2>
+        
+        <div id="commentList"></div>
+
+
+
+        <div class="comment-section">
+            <h3 style="margin-top:0">เขียนรีวิวของคุณ</h3>
+            <div class="comment-form">
+                <div style="margin-bottom: 5px; font-weight: 600;">ให้คะแนนสถานที่นี้:</div>
+                <div class="rating-input">
+                    <input type="radio" id="star5" name="rating" value="5" /><label for="star5">★</label>
+                    <input type="radio" id="star4" name="rating" value="4" /><label for="star4">★</label>
+                    <input type="radio" id="star3" name="rating" value="3" /><label for="star3">★</label>
+                    <input type="radio" id="star2" name="rating" value="2" /><label for="star2">★</label>
+                    <input type="radio" id="star1" name="rating" value="1" /><label for="star1">★</label>
+                </div>
+
+                <input type="text" id="inputName" placeholder="ชื่อของคุณ (จำเป็น)...">
+                <textarea id="inputComment" rows="3" placeholder="เขียนความคิดเห็นที่นี่..."></textarea>
+                
+                <div class="media-input-group">
+                    <label for="imageUpload" class="media-upload-btn">📷 เพิ่มรูปภาพ</label>
+                    <input type="file" id="imageUpload" accept="image/*" style="display:none">
+                    
+                    <label for="videoUpload" class="media-upload-btn">🎥 เพิ่มวิดีโอ</label>
+                    <input type="file" id="videoUpload" accept="video/*" style="display:none">
+                </div>
+                
+                <div id="mediaPreviewContainer"></div>
+
+                <button id="submitComment" class="btn-submit">ส่งความคิดเห็น</button>
+                <button id="resetComment" class="btn-submit" style="background:#e5e7eb;color:#1f2937;margin-top:10px">🔄 ล้างค่า</button>
+            </div>
+        </div>
+    </div>
+  </div>
+<footer>
+  © 2025 เว็บไซต์แนะนำสถานที่ท่องเที่ยว | จัดทำเพื่อการศึกษา
+</footer>
+<div id="lightbox" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);justify-content:center;align-items:center;z-index:2000">
+  <img id="lightboxImg" src="" style="max-width:90%;max-height:90%;border-radius:12px">
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const hamburger = document.getElementById('hamburger');
+  const menu = document.getElementById('menu');
+  const dropdown = document.querySelector('.dropdown');
+  const placeToggle = document.getElementById('placeToggle');
+
+  hamburger.addEventListener('click', () => {
+    menu.style.display = menu.style.display === 'flex' ? 'none' : 'flex';
+  });
+
+  placeToggle.addEventListener('click', () => {
+    dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+  });
+
+  const toggleBtn = document.getElementById('toggleMedia');
+  const mainImage = document.getElementById('mainImage');
+  const mainVideo = document.getElementById('mainVideo');
+
+  let showingVideo = false;
+
+  toggleBtn.addEventListener('click', () => {
+    if (!showingVideo) {
+      mainImage.style.display = 'none';
+      mainVideo.style.display = 'block';
+      mainVideo.play();
+      toggleBtn.textContent = '🖼 ดูรูปภาพ';
+    } else {
+      mainVideo.pause();
+      mainVideo.currentTime = 0;
+      mainVideo.style.display = 'none';
+      mainImage.style.display = 'block';
+      toggleBtn.textContent = '▶ ดูวิดีโอ';
+    }
+    showingVideo = !showingVideo;
+  });
+const lightbox = document.getElementById('lightbox');
+  const lightboxImg = document.getElementById('lightboxImg');
+  const galleryImages = document.querySelectorAll('.gallery img, .place-img');
+
+  galleryImages.forEach(img => {
+    img.addEventListener('click', () => {
+      lightbox.style.display = 'flex';
+      lightboxImg.src = img.src;
+    });
+  });
+
+  lightbox.addEventListener('click', () => {
+    lightbox.style.display = 'none';
+    lightboxImg.src = '';
+  });
+  // ย่อ / ขยายข้อความ
+  const desc = document.getElementById('desc');
+  const toggleDesc = document.getElementById('toggleDesc');
+  let expanded = false;
+
+  toggleDesc.addEventListener('click', () => {
+    if (!expanded) {
+      desc.style.maxHeight = '500px';
+      toggleDesc.textContent = 'ย่อข้อความ';
+    } else {
+      desc.style.maxHeight = '72px';
+      toggleDesc.textContent = 'อ่านเพิ่มเติม';
+    }
+    expanded = !expanded;
+  });
+  // ตัวแปรสำหรับเลือก Element ต่างๆ
+  const submitBtn = document.getElementById('submitComment');
+  const inputName = document.getElementById('inputName');
+  const inputComment = document.getElementById('inputComment');
+  const commentList = document.getElementById('commentList');
+  const imageUpload = document.getElementById('imageUpload');
+  const videoUpload = document.getElementById('videoUpload');
+  const previewContainer = document.getElementById('mediaPreviewContainer');
+const resetBtn = document.getElementById('resetComment');
+
+resetBtn.addEventListener('click', () => {
+  inputName.value = '';
+  inputComment.value = '';
+
+  // ล้างดาว
+  document.querySelectorAll('input[name="rating"]').forEach(r => r.checked = false);
+
+  // ล้างไฟล์
+  imageUpload.value = '';
+  videoUpload.value = '';
+  previewContainer.innerHTML = '';
+
+  // รีเซ็ตตัวแปร
+  selectedImageFile = null;
+  selectedVideoFile = null;
+});
+
+  let selectedImageFile = null;
+  let selectedVideoFile = null;
+
+  // ฟังก์ชันแสดงตัวอย่างรูป/วิดีโอ เมื่อเลือกไฟล์
+  function handleFileSelection(file, type) {
+      const existingPreview = previewContainer.querySelector(`.preview-item[data-type="${type}"]`);
+      if(existingPreview) existingPreview.remove();
+
+      if(file) {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+              const previewItem = document.createElement('div');
+              previewItem.className = 'preview-item';
+              previewItem.dataset.type = type;
+              
+              if(type === 'image') {
+                  previewItem.innerHTML = `<img src="${e.target.result}">`;
+                  selectedImageFile = e.target.result; 
+              } else {
+                  previewItem.innerHTML = `<video src="${e.target.result}" controls></video>`;
+                  selectedVideoFile = e.target.result;
+              }
+              previewContainer.appendChild(previewItem);
+          };
+          reader.readAsDataURL(file);
+      }
+  }
+
+  // ดักจับเหตุการณ์เมื่อเลือกไฟล์
+  imageUpload.addEventListener('change', (e) => handleFileSelection(e.target.files[0], 'image'));
+  videoUpload.addEventListener('change', (e) => handleFileSelection(e.target.files[0], 'video'));
+
+  // ฟังก์ชันสร้างดาว (★) ตามคะแนน
+  function generateStars(rating) {
+      let starsHtml = '';
+      for (let i = 0; i < 5; i++) {
+          starsHtml += i < rating ? '★' : '☆';
+      }
+      return starsHtml;
+}
+  // ฟังก์ชันสร้าง HTML ก้อนใหม่สำหรับคอมเมนต์
+  function createCommentHTML(name, text, dateString, rating, imageURL, videoURL) {
+      let mediaHtml = '';
+      if (imageURL || videoURL) {
+          mediaHtml = '<div class="comment-media">';
+          if (imageURL) mediaHtml += `<img src="${imageURL}" alt="user image">`;
+          if (videoURL) mediaHtml += `<video src="${videoURL}" controls></video>`;
+          mediaHtml += '</div>';
+      }
+      
+
+      return `
+          <div class="comment-header">
+              <div class="comment-user-info">
+                  <span class="comment-name">${name}</span>
+                  <div class="star-display">${generateStars(rating)}</div>
+                  <span class="comment-date">${dateString}</span>
+              </div>
+              <button class="delete-btn">🗑️ ลบ</button>
+          </div>
+          <div>${text || '(ผู้ใช้ไม่ได้ระบุข้อความ)'}</div>
+          ${mediaHtml}
+      `;
+  }
+function loadComments() {
+  commentList.innerHTML = ""; // ✅ สำคัญ
+  const saved = localStorage.getItem("comments");
+  if (!saved) return;
+
+  const comments = JSON.parse(saved);
+  comments.forEach(c => {
+    const item = document.createElement("div");
+    item.className = "comment-item";
+    item.innerHTML = createCommentHTML(
+      c.name, c.text, c.date, c.rating, c.image, c.video
+    );
+    commentList.appendChild(item);
+  });
+}
+
+  // เมื่อกดปุ่ม "ส่งความคิดเห็น"
+  submitBtn.addEventListener('click', () => {
+      const name = inputName.value.trim();
+      const text = inputComment.value.trim();
+      const ratingInput = document.querySelector('input[name="rating"]:checked');
+      const rating = ratingInput ? parseInt(ratingInput.value) : 0;
+
+      if (!name) { alert('กรุณากรอกชื่อของคุณ'); return; }
+      if (rating === 0) { alert('กรุณาให้คะแนนดาว'); return; }
+
+      const newComment = document.createElement('div');
+      newComment.className = 'comment-item';
+      const dateString = new Date().toLocaleDateString('th-TH');
+
+      newComment.innerHTML = createCommentHTML(name, text, dateString, rating, selectedImageFile, selectedVideoFile);
+      commentList.prepend(newComment);
+      const saved = JSON.parse(localStorage.getItem("comments") || "[]");
+
+saved.unshift({
+  name,
+  text,
+  date: dateString,
+  rating,
+  image: selectedImageFile,
+  video: selectedVideoFile
+  
+});
+
+localStorage.setItem("comments", JSON.stringify(saved));
+
+
+      // เคลียร์ค่าต่างๆ หลังส่ง
+      inputName.value = '';
+      inputComment.value = '';
+      if(ratingInput) ratingInput.checked = false;
+      imageUpload.value = '';
+      videoUpload.value = '';
+      previewContainer.innerHTML = '';
+      selectedImageFile = null;
+      selectedVideoFile = null;
+  });
+
+  // ระบบลบคอมเมนต์ (Admin)
+ commentList.addEventListener('click', (e) => {
+  if (e.target.classList.contains('delete-btn')) {
+    const password = prompt("🔒 กรุณาใส่รหัส Admin:");
+    if (password === "1234") {
+      const item = e.target.closest('.comment-item');
+      const name = item.querySelector('.comment-name').innerText;
+      const date = item.querySelector('.comment-date').innerText;
+
+      let saved = JSON.parse(localStorage.getItem("comments") || "[]");
+      saved = saved.filter(c => !(c.name === name && c.date === date));
+      localStorage.setItem("comments", JSON.stringify(saved));
+
+      item.remove();
+    } else if (password !== null) {
+      alert("❌ รหัสผ่านไม่ถูกต้อง");
+    }
+  }
+});
+  loadComments();
+});
+</script>
+
+</body>
+</html>
